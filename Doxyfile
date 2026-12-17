@@ -1,0 +1,40 @@
+# ============================================================================
+# @file    Doxyfile
+# @author  John Durham (KD8UFZ)
+# @brief   Doxygen configuration for KiloKeyer Rev 1.0 firmware & documentation.
+# ============================================================================
+
+# Project metadata
+PROJECT_NAME           = "KiloKeyer"
+PROJECT_BRIEF          = "ESP32-S3 + CM108 Composite USB CW Keyer & Audio Interface"
+OUTPUT_DIRECTORY       = docs/doxygen
+
+# Input sources & Markdown main page
+INPUT                  = firmware README.md
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.hpp *.cpp *.ino *.md
+EXTENSION_MAPPING      = ino=C++
+EXCLUDE_PATTERNS       = */.pio/* */build/*
+USE_MDFILE_AS_MAINPAGE = README.md
+
+# Extraction & strict documentation warnings
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+OPTIMIZE_OUTPUT_FOR_C  = NO
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+QUIET                  = NO
+
+# Output formats (HTML only; no LaTeX toolchain required)
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+GENERATE_MAN           = NO
+GENERATE_XML           = NO
+
+# Clean source browsing
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+SORT_MEMBER_DOCS       = NO

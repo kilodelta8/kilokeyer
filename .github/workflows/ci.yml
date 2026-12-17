@@ -1,0 +1,106 @@
+# ============================================================================
+# @file    .github/workflows/ci.yml
+# @author  John Durham (KD8UFZ)
+# @brief   Continuous Integration workflow for KiloKeyer Rev 1.0.
+# @details Verifies on every push to main and every pull request that:
+#            1. The ESP32-S3 TinyUSB CDC/HID firmware compiles cleanly via
+#               PlatformIO (zero llvm/clang dependencies).
+#            2. Shell scripts pass bash -n and shellcheck (when available).
+#            3. BOM.csv exists, has consistent column counts across all rows,
+#               and sums cleanly to its listed SUBTOTAL.
+# ============================================================================
+
+name: CI Verification
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  # --------------------------------------------------------------------------
+  # Job 1: Compile ESP32-S3-DevKitC-1 firmware via PlatformIO Core
+  # --------------------------------------------------------------------------
+  firmware-build:
+    name: Build ESP32-S3 Firmware (PlatformIO)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python for PlatformIO Core
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PlatformIO CLI (no llvm/clang)
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install platformio
+
+      - name: Compile KiloKeyer Rev 1.0 firmware
+        # Uses firmware/platformio.ini targeting esp32-s3-devkitc-1 with
+        # TinyUSB composite flags (ARDUINO_USB_MODE=0, ARDUINO_USB_CDC_ON_BOOT=1).
+        run: pio run -d firmware
+
+  # --------------------------------------------------------------------------
+  # Job 2: Shell script syntax/lint & BOM.csv integrity checks
+  # --------------------------------------------------------------------------
+  repo-hygiene:
+    name: Script Syntax & BOM Hygiene
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify flasher script syntax (bash -n & shellcheck)
+        run: |
+          # Validate POSIX/Bash syntax for every shell script in scripts/.
+          for script in scripts/*.sh; do
+            echo "==> Checking syntax: ${script}"
+            bash -n "${script}"
+            if command -v shellcheck >/dev/null 2>&1; then
+              echo "==> Running shellcheck: ${script}"
+              shellcheck "${script}"
+            fi
+          done
+
+      - name: Validate BOM.csv structure and subtotal math
+        run: |
+          python3 - <<'EOF'
+          import csv
+          import pathlib
+          import sys
+
+          bom_path = pathlib.Path("BOM.csv")
+          if not bom_path.is_file():
+              print("ERROR: BOM.csv is missing from repository root.", file=sys.stderr)
+              sys.exit(1)
+
+          with bom_path.open(newline="", encoding="utf-8") as fh:
+              rows = list(csv.reader(fh))
+
+          if len(rows) < 2:
+              print("ERROR: BOM.csv must contain a header and at least one item row.", file=sys.stderr)
+              sys.exit(1)
+
+          header = rows[0]
+          expected_cols = len(header)
+          for idx, row in enumerate(rows[1:], start=2):
+              if len(row) != expected_cols:
+                  print(f"ERROR: BOM.csv line {idx} has {len(row)} columns (expected {expected_cols}).", file=sys.stderr)
+                  sys.exit(1)
+
+          # Cross-check that individual Ext_USD entries match the SUBTOTAL row.
+          dict_rows = list(csv.DictReader(bom_path.open(newline="", encoding="utf-8")))
+          item_sum = sum(float(r["Ext_USD"]) for r in dict_rows if r["RefDes"] != "SUBTOTAL")
+          sub_rows = [float(r["Ext_USD"]) for r in dict_rows if r["RefDes"] == "SUBTOTAL"]
+          if sub_rows and abs(item_sum - sub_rows[0]) > 0.01:
+              print(f"ERROR: BOM.csv subtotal mismatch (computed {item_sum:.2f} vs listed {sub_rows[0]:.2f}).", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"BOM.csv OK: {len(rows) - 1} rows, {expected_cols} columns, subtotal=${item_sum:.2f}")
+          EOF

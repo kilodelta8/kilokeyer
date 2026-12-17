@@ -1,0 +1,91 @@
+# ============================================================================
+# @file    .github/workflows/pages.yml
+# @author  John Durham (KD8UFZ)
+# @brief   Builds Doxygen API docs + static site and deploys to GitHub Pages.
+# @details Assembles _site/ from docs/ (landing page), docs/doxygen/html/
+#          (mounted at _site/api/), assets/ (wiring diagram), and BOM.csv,
+#          then deploys via official GitHub Pages actions.
+#          Installs only doxygen (no llvm/clang, no graphviz bloat).
+# ============================================================================
+
+name: Deploy GitHub Pages & Doxygen Docs
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Minimum permissions required by actions/deploy-pages@v4.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Prevent overlapping Pages deployments from clobbering each other.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # --------------------------------------------------------------------------
+  # Stage 1: Generate Doxygen HTML and stage the combined _site/ bundle
+  # --------------------------------------------------------------------------
+  build:
+    name: Build Static Site & Doxygen API Docs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Doxygen (lightweight, no llvm/clang)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends doxygen
+
+      - name: Generate firmware API documentation with Doxygen
+        run: doxygen Doxyfile
+
+      - name: Assemble _site/ artifact directory
+        run: |
+          rm -rf _site
+          mkdir -p _site/api _site/assets
+
+          # Copy static landing page assets (index.html, style.css) without
+          # pulling in the raw docs/doxygen working directory.
+          cp docs/index.html docs/style.css _site/
+
+          # Mount generated Doxygen HTML at ./api/ so docs/index.html links to ./api/index.html.
+          cp -r docs/doxygen/html/. _site/api/
+
+          # Copy wiring diagram assets and downloadable Rev 1.0 BOM.csv into _site/.
+          cp -r assets/. _site/assets/
+          cp BOM.csv _site/BOM.csv
+
+          # Disable Jekyll processing so Doxygen's underscore-prefixed HTML files load cleanly.
+          touch _site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload _site/ artifact for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  # --------------------------------------------------------------------------
+  # Stage 2: Publish staged _site/ artifact to GitHub Pages
+  # --------------------------------------------------------------------------
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Deploy artifact to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

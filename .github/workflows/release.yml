@@ -1,0 +1,70 @@
+# ============================================================================
+# @file    .github/workflows/release.yml
+# @author  John Durham (KD8UFZ)
+# @brief   Automated ESP32-S3 firmware build and GitHub Release publisher.
+# @details Triggers on semantic version tags (v*, e.g. v0.1.0-alpha). Compiles
+#          the KiloKeyer Rev 1.0 firmware with PlatformIO (no llvm/clang) and
+#          attaches the ready-to-flash .bin, BOM.csv, and flash-keyer.sh to the
+#          GitHub Release so builders can flash directly via --esptool.
+# ============================================================================
+
+name: Firmware Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish ESP32-S3 Release Artifacts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python for PlatformIO Core
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PlatformIO CLI (no llvm/clang)
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install platformio
+
+      - name: Build ESP32-S3 firmware binary
+        run: pio run -d firmware
+
+      - name: Package versioned release artifacts
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          BIN_SRC="firmware/.pio/build/esp32-s3-devkitc-1/firmware.bin"
+
+          if [[ ! -f "${BIN_SRC}" ]]; then
+            echo "ERROR: Expected compiled binary not found at ${BIN_SRC}" >&2
+            exit 1
+          fi
+
+          mkdir -p release_dist
+          cp "${BIN_SRC}" "release_dist/kilokeyer-${TAG}-esp32s3.bin"
+          cp BOM.csv "release_dist/BOM.csv"
+          cp scripts/flash-keyer.sh "release_dist/flash-keyer.sh"
+
+          # Generate SHA-256 checksums so builders can verify downloaded binaries.
+          (cd release_dist && sha256sum * > SHA256SUMS.txt)
+          ls -lh release_dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release_dist/kilokeyer-${{ github.ref_name }}-esp32s3.bin
+            release_dist/BOM.csv
+            release_dist/flash-keyer.sh
+            release_dist/SHA256SUMS.txt

@@ -1,0 +1,309 @@
+<!--
+  @file    docs/index.html
+  @author  John Durham (KD8UFZ)
+  @brief   Public GitHub Pages landing page for the KiloKeyer Rev 1.0 open-hardware project.
+  @details Pure, zero-framework HTML5 landing page deployed alongside the auto-generated
+           Doxygen firmware reference (./api/index.html), wiring diagram (./assets/), and
+           downloadable Rev 1.0 Bill of Materials (./BOM.csv).
+  @license SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KiloKeyer — ESP32-S3 + CM108 Composite USB-C CW Keyer &amp; Audio Interface</title>
+  <meta name="description" content="Open-hardware ESP32-S3 + CM108 composite USB-C CW keyer and galvanically isolated transceiver audio interface by John Durham (KD8UFZ)." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- ========================================================================
+       Hero Section: Project Identity, Author Badge & Primary Navigation Links
+       ======================================================================== -->
+  <header class="hero">
+    <div class="container">
+      <div class="badge-row">
+        <span class="badge badge--author">John Durham &mdash; KD8UFZ</span>
+        <span class="badge badge--rev">Rev 1.0 Hardware</span>
+        <span class="badge">GPL-3.0-or-later Open Hardware</span>
+      </div>
+
+      <h1>KiloKeyer</h1>
+      <p class="tagline">
+        ESP32-S3 + CM108 Composite USB-C CW Keyer &amp; Transceiver Audio Interface.
+        One USB-C cable carries simultaneous TinyUSB CDC/HID keying and 16-bit/48&nbsp;kHz UAC
+        audio with full PC817 optocoupler isolation and Mix&nbsp;43 HF RF hardening.
+      </p>
+
+      <!-- Quick links to source repo, companion DSP host app, and Doxygen API docs -->
+      <nav class="cta-row" aria-label="Primary project links">
+        <a class="btn btn--primary" href="./api/index.html">Firmware API Docs (Doxygen)</a>
+        <a class="btn" href="https://github.com/kilodelta8/KiloKeyer" target="_blank" rel="noopener">GitHub: kilodelta8/KiloKeyer</a>
+        <a class="btn" href="https://github.com/kilodelta8/KiloCW" target="_blank" rel="noopener">Companion App: kilodelta8/KiloCW</a>
+        <a class="btn" href="./BOM.csv" download>Download BOM.csv</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ======================================================================
+         Section 1: Wiring Diagram & Canonical Rev 1.0 ESP32-S3 GPIO Pinout
+         ====================================================================== -->
+    <section id="architecture">
+      <h2>Wiring &amp; Hardware Architecture</h2>
+      <p class="section-lead">
+        An internal decased 4-port <code>FE1.1s</code> USB 2.0 hub (<code>U3</code>) merges the
+        <code>ESP32-S3-DevKitC-1</code> (<code>U1</code>, Port&nbsp;1 via native OTG) and a
+        drive-free <code>CM108</code> audio codec (<code>U2</code>, Port&nbsp;2) onto a single
+        upstream USB-C cable. Dual <code>PC817</code> optocouplers isolate rig <code>KEY</code>
+        and <code>PTT</code> from USB ground.
+      </p>
+
+      <!-- pages.yml copies assets/ into _site/assets/ during GitHub Pages deployment -->
+      <figure class="diagram-frame">
+        <img src="./assets/build-diagram.jpeg" alt="KiloKeyer Rev 1.0 complete wiring and block diagram showing FE1.1s USB hub, ESP32-S3, CM108 audio codec, PC817 optocouplers, and Mix 43 RF filtering" loading="lazy" />
+        <figcaption>KiloKeyer Rev 1.0 bench wiring diagram — galvanic optocoupler barrier on J2 and 10:1 DC-blocked audio pad on J3.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>GPIO</th>
+              <th>Signal</th>
+              <th>Direction</th>
+              <th>Rev 1.0 Hardware Connection (No Strapping Pins Used)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GPIO4</code></td>
+              <td><code>PIN_MODE_SW</code></td>
+              <td>Input (<code>INPUT_PULLUP</code>)</td>
+              <td><code>SW1</code> SPDT Toggle (<code>LOW</code> = Straight Key, <code>HIGH</code> = Iambic Mode A/B)</td>
+            </tr>
+            <tr>
+              <td><code>GPIO5</code></td>
+              <td><code>PIN_MUTE_SW</code></td>
+              <td>Input (<code>INPUT_PULLUP</code>)</td>
+              <td><code>SW2</code> SPST Toggle (<code>LOW</code> = Sidetone Active, <code>HIGH</code> = Muted)</td>
+            </tr>
+            <tr>
+              <td><code>GPIO6</code></td>
+              <td><code>PIN_KEY_DIT</code></td>
+              <td>Input (<code>INPUT_PULLUP</code>)</td>
+              <td><code>J1</code> Tip via <code>FB1</code> (Mix&nbsp;43), ext <code>10&nbsp;k&Omega;</code> pull-up (<code>R3</code>), <code>100&nbsp;nF</code> (<code>C1</code>) to GND</td>
+            </tr>
+            <tr>
+              <td><code>GPIO7</code></td>
+              <td><code>PIN_KEY_DAH</code></td>
+              <td>Input (<code>INPUT_PULLUP</code>)</td>
+              <td><code>J1</code> Ring via <code>FB2</code> (Mix&nbsp;43), ext <code>10&nbsp;k&Omega;</code> pull-up (<code>R4</code>), <code>100&nbsp;nF</code> (<code>C2</code>) to GND</td>
+            </tr>
+            <tr>
+              <td><code>GPIO10</code></td>
+              <td><code>PIN_RIG_KEY</code></td>
+              <td>Output</td>
+              <td><code>220&nbsp;&Omega;</code> (<code>R1</code>) &rarr; <code>OK1</code> (PC817) Anode &rarr; Isolated <code>J2</code> Tip</td>
+            </tr>
+            <tr>
+              <td><code>GPIO11</code></td>
+              <td><code>PIN_RIG_PTT</code></td>
+              <td>Output</td>
+              <td><code>220&nbsp;&Omega;</code> (<code>R2</code>) &rarr; <code>OK2</code> (PC817) Anode &rarr; Isolated <code>J2</code> Ring</td>
+            </tr>
+            <tr>
+              <td><code>GPIO14</code></td>
+              <td><code>PIN_SIDETONE</code></td>
+              <td>Output (LEDC PWM)</td>
+              <td><code>1&nbsp;k&Omega;</code> trim pot (<code>R5</code>) &rarr; <code>LS1</code> 5V Passive Piezo (650&nbsp;Hz default)</td>
+            </tr>
+            <tr>
+              <td><code>GPIO15</code></td>
+              <td><code>PIN_STATUS_LED</code></td>
+              <td>Output</td>
+              <td>Front-panel TX/Status LED (<code>LED1</code>) via 330&nbsp;&Omega; resistor</td>
+            </tr>
+            <tr>
+              <td><code>GPIO19/20</code></td>
+              <td><code>USB_D-</code> / <code>USB_D+</code></td>
+              <td>Bidir</td>
+              <td>Native ESP32-S3 TinyUSB OTG to internal <code>FE1.1s</code> Hub (<code>U3</code> Port&nbsp;1)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Section 2: Readable Rev 1.0 Bill of Materials Summary + CSV Download
+         ====================================================================== -->
+    <section id="bom">
+      <h2>Bill of Materials (Rev 1.0)</h2>
+      <p class="section-lead">
+        All active ICs, optocouplers, Fair-Rite Mix&nbsp;43 beads, and passives are off-the-shelf
+        through-hole or breakout modules for straightforward hand-soldering at the bench.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>RefDes</th>
+              <th>Part / Spec</th>
+              <th class="num">Qty</th>
+              <th class="num">Ext. USD</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>U1</code></td>
+              <td>ESP32-S3-DevKitC-1 (N8R8 / N16R8)</td>
+              <td class="num">1</td>
+              <td class="num">$11.50</td>
+              <td>Main multi-mode TinyUSB CDC + HID keyer MCU</td>
+            </tr>
+            <tr>
+              <td><code>U2</code></td>
+              <td>CM108 USB Audio Codec PCB (16-bit/48&nbsp;kHz)</td>
+              <td class="num">1</td>
+              <td class="num">$4.50</td>
+              <td>Drive-free UAC transceiver RX/TX audio interface</td>
+            </tr>
+            <tr>
+              <td><code>U3</code></td>
+              <td>Decased 4-Port USB 2.0 Type-C Hub (FE1.1s)</td>
+              <td class="num">1</td>
+              <td class="num">$5.99</td>
+              <td>Merges U1 and U2 onto a single upstream USB-C cable</td>
+            </tr>
+            <tr>
+              <td><code>OK1–OK2</code></td>
+              <td>PC817 / EL817 DIP-4 Optocoupler (5&nbsp;kV)</td>
+              <td class="num">2</td>
+              <td class="num">$0.70</td>
+              <td>Galvanic isolation for Rig KEY (J2 Tip) &amp; PTT (J2 Ring)</td>
+            </tr>
+            <tr>
+              <td><code>J1–J3</code></td>
+              <td>3.5&nbsp;mm Stereo TRS Female Panel Jacks</td>
+              <td class="num">3</td>
+              <td class="num">$3.45</td>
+              <td>Paddle In (J1), Isolated Rig Out (J2), Rig Audio (J3)</td>
+            </tr>
+            <tr>
+              <td><code>SW1–SW2</code></td>
+              <td>SPDT &amp; SPST 6&nbsp;mm Miniature Toggles</td>
+              <td class="num">2</td>
+              <td class="num">$2.70</td>
+              <td>Straight/Iambic Mode (SW1) &amp; Sidetone Mute (SW2)</td>
+            </tr>
+            <tr>
+              <td><code>LS1, LED1</code></td>
+              <td>5V Passive Piezo (12&nbsp;mm) + 3&nbsp;mm Status LED</td>
+              <td class="num">2</td>
+              <td class="num">$1.30</td>
+              <td>Local PWM sidetone sounder &amp; front-panel TX indicator</td>
+            </tr>
+            <tr>
+              <td><code>D1–D2</code></td>
+              <td>1N5819 Schottky Diodes (40V 1A DO-41)</td>
+              <td class="num">2</td>
+              <td class="num">$0.36</td>
+              <td>5V backfeed guard (D1) &amp; Rig KEY polarity/flyback clamp (D2)</td>
+            </tr>
+            <tr>
+              <td><code>R1–R7, C1–C4</code></td>
+              <td>Metal Film Resistors, 1&nbsp;k&Omega; Trim Pot &amp; Caps</td>
+              <td class="num">11</td>
+              <td class="num">$1.89</td>
+              <td>Opto LED limits, 10&nbsp;k&Omega;/100&nbsp;nF RF filters, 10:1 CM108 audio pad</td>
+            </tr>
+            <tr>
+              <td><code>FB1–FB4</code></td>
+              <td>Fair-Rite Mix&nbsp;43 Axial Ferrite Beads</td>
+              <td class="num">4</td>
+              <td class="num">$2.20</td>
+              <td>HF RF suppression on J1 (Paddle In) and J2 (Rig Out)</td>
+            </tr>
+            <tr>
+              <td><code>PCB1, CBL1</code></td>
+              <td>70&times;50&nbsp;mm Carrier Board + USB-C / TRS Cable Kit</td>
+              <td class="num">2</td>
+              <td class="num">$9.87</td>
+              <td>Internal assembly carrier and host/rig patch cables</td>
+            </tr>
+            <tr class="subtotal-row">
+              <td colspan="3">Estimated Rev 1.0 Prototype Subtotal (USD, excl. shipping &amp; enclosure)</td>
+              <td class="num">$44.46</td>
+              <td>Full vendor &amp; part numbers in <code>BOM.csv</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bom-actions">
+        <span class="section-lead" style="margin:0;">Need exact DigiKey/Mouser part numbers and unit costs?</span>
+        <a class="btn" href="./BOM.csv" download>Download Full BOM.csv</a>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Section 3: Quick-Start Firmware Flashing (macOS zsh & Ubuntu Linux)
+         ====================================================================== -->
+    <section id="flashing">
+      <h2>Quick-Start Flashing</h2>
+      <p class="section-lead">
+        The helper script auto-detects the ESP32-S3 native USB port (<code>/dev/cu.usbmodem*</code>
+        on macOS, <code>/dev/ttyACM*</code> on Ubuntu Linux) with zero <code>llvm</code>/<code>clang</code>
+        dependencies.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Option A: Build &amp; Flash with PlatformIO</h3>
+          <p class="section-lead" style="margin-bottom:0.5rem;">
+            Works identically in macOS <code>zsh</code> and Ubuntu <code>bash</code>:
+          </p>
+          <pre><code>git clone https://github.com/kilodelta8/KiloKeyer.git
+cd KiloKeyer
+
+# Auto-detect port, compile, flash, and open 115200 monitor
+./scripts/flash-keyer.sh --pio --monitor</code></pre>
+        </div>
+
+        <div class="card">
+          <h3>Option B: Flash Pre-Built Release Binary</h3>
+          <p class="section-lead" style="margin-bottom:0.5rem;">
+            Grab the latest <code>.bin</code> from GitHub Releases and flash via <code>esptool.py</code>:
+          </p>
+          <pre><code>pip3 install esptool
+
+# Ubuntu Linux: ensure dialout group membership once
+# sudo usermod -aG dialout $USER
+
+./scripts/flash-keyer.sh --esptool kilokeyer-v0.1.0-esp32s3.bin</code></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       Footer: Open-Source Hardware Attribution & CW Club Numbers
+       ======================================================================== -->
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        Open-Source Hardware &amp; Firmware &mdash; <strong>John Durham (KD8UFZ)</strong> &middot;
+        Licensed under <code>GPL-3.0-or-later</code>
+      </div>
+      <div class="club-tags">SKCC #12972 &middot; NAQCC #7317</div>
+    </div>
+  </footer>
+
+</body>
+</html>
