@@ -54,11 +54,12 @@
     <section id="architecture">
       <h2>Wiring &amp; Hardware Architecture</h2>
       <p class="section-lead">
-        An internal decased 4-port <code>FE1.1s</code> USB 2.0 hub (<code>U3</code>) merges the
-        <code>ESP32-S3-DevKitC-1</code> (<code>U1</code>, Port&nbsp;1 via native OTG) and a
-        drive-free <code>CM108</code> audio codec (<code>U2</code>, Port&nbsp;2) onto a single
-        upstream USB-C cable. Dual <code>PC817</code> optocouplers isolate rig <code>KEY</code>
-        and <code>PTT</code> from USB ground.
+        Built on an <strong>85.0&nbsp;mm &times; 55.0&nbsp;mm 100% Through-Hole (THT) + Header-Mounted Carrier PCB</strong>,
+        an internal decased 4-port <code>FE1.1s</code> USB 2.0 hub (<code>U3</code>) connects via
+        <code>H5–H6</code> to a socketed <code>ESP32-S3-DevKitC-1</code> (<code>U1</code> on <code>H1–H2</code>,
+        routing <code>GPIO19/20</code> directly with no internal USB cable) and a <code>CM108</code> audio codec
+        (<code>U2</code> on <code>H3–H4</code>). Dual socketed <code>PC817</code> optocouplers isolate rig
+        <code>KEY</code> and <code>PTT</code> across a copper-free PCB moat.
       </p>
 
       <!-- pages.yml copies assets/ into _site/assets/ during GitHub Pages deployment -->
@@ -80,15 +81,15 @@
           <tbody>
             <tr>
               <td><code>GPIO4</code></td>
-              <td><code>PIN_MODE_SW</code></td>
+              <td><code>PIN_MODE_BTN</code></td>
               <td>Input (<code>INPUT_PULLUP</code>)</td>
-              <td><code>SW1</code> SPDT Toggle (<code>LOW</code> = Straight Key, <code>HIGH</code> = Iambic Mode A/B)</td>
+              <td><code>SW1</code> 6&times;6&nbsp;mm Momentary Pushbutton (cycles Straight &rarr; Iambic A &rarr; Iambic B; NVS-saved)</td>
             </tr>
             <tr>
               <td><code>GPIO5</code></td>
               <td><code>PIN_MUTE_SW</code></td>
               <td>Input (<code>INPUT_PULLUP</code>)</td>
-              <td><code>SW2</code> SPST Toggle (<code>LOW</code> = Sidetone Active, <code>HIGH</code> = Muted)</td>
+              <td><code>SW2</code> SPST Toggle/Slide (<code>LOW</code> = Sidetone Active, <code>HIGH</code> = Muted)</td>
             </tr>
             <tr>
               <td><code>GPIO6</code></td>
@@ -124,13 +125,13 @@
               <td><code>GPIO15</code></td>
               <td><code>PIN_STATUS_LED</code></td>
               <td>Output</td>
-              <td>Front-panel TX/Status LED (<code>LED1</code>) via 330&nbsp;&Omega; resistor</td>
+              <td><code>1&nbsp;k&Omega;</code> (<code>R8</code>) &rarr; Status/Mode/TX LED (<code>LED1</code>; mirrors TX &amp; blinks 1&times;/2&times;/3&times;)</td>
             </tr>
             <tr>
               <td><code>GPIO19/20</code></td>
               <td><code>USB_D-</code> / <code>USB_D+</code></td>
               <td>Bidir</td>
-              <td>Native ESP32-S3 TinyUSB OTG to internal <code>FE1.1s</code> Hub (<code>U3</code> Port&nbsp;1)</td>
+              <td>Native ESP32-S3 TinyUSB OTG routed via <code>H1–H2</code> directly to <code>H5</code> (<code>U3</code> Port&nbsp;1)</td>
             </tr>
           </tbody>
         </table>
@@ -160,86 +161,86 @@
           </thead>
           <tbody>
             <tr>
-              <td><code>U1</code></td>
-              <td>ESP32-S3-DevKitC-1 (N8R8 / N16R8)</td>
-              <td class="num">1</td>
-              <td class="num">$11.50</td>
-              <td>Main multi-mode TinyUSB CDC + HID keyer MCU</td>
+              <td><code>U1, H1–H2</code></td>
+              <td>ESP32-S3-DevKitC-1 + 2&times; 1&times;22-pin Female Headers</td>
+              <td class="num">3</td>
+              <td class="num">$12.40</td>
+              <td>Socketed main multi-mode TinyUSB CDC + HID keyer MCU (25.4&nbsp;mm row pitch)</td>
             </tr>
             <tr>
-              <td><code>U2</code></td>
-              <td>CM108 USB Audio Codec PCB (16-bit/48&nbsp;kHz)</td>
-              <td class="num">1</td>
-              <td class="num">$4.50</td>
-              <td>Drive-free UAC transceiver RX/TX audio interface</td>
+              <td><code>U2, H3–H4</code></td>
+              <td>CM108 USB Audio PCB + 2&times; 1&times;4-pin M/F Header Pairs</td>
+              <td class="num">3</td>
+              <td class="num">$5.10</td>
+              <td>Drive-free 16-bit/48&nbsp;kHz UAC transceiver RX/TX audio codec</td>
             </tr>
             <tr>
-              <td><code>U3</code></td>
-              <td>Decased 4-Port USB 2.0 Type-C Hub (FE1.1s)</td>
-              <td class="num">1</td>
-              <td class="num">$5.99</td>
-              <td>Merges U1 and U2 onto a single upstream USB-C cable</td>
+              <td><code>U3, H5–H6</code></td>
+              <td>Decased 4-Port USB-C Hub (FE1.1s) + 2&times; 1&times;4 Male Headers</td>
+              <td class="num">3</td>
+              <td class="num">$6.29</td>
+              <td>Merges U1 (Port&nbsp;1) and U2 (Port&nbsp;2) onto one upstream USB-C cable</td>
             </tr>
             <tr>
-              <td><code>OK1–OK2</code></td>
-              <td>PC817 / EL817 DIP-4 Optocoupler (5&nbsp;kV)</td>
-              <td class="num">2</td>
-              <td class="num">$0.70</td>
-              <td>Galvanic isolation for Rig KEY (J2 Tip) &amp; PTT (J2 Ring)</td>
+              <td><code>OK1–OK2, SKT1–SKT2</code></td>
+              <td>PC817 DIP-4 Optocouplers + 2&times; 4-Pin DIP Sockets</td>
+              <td class="num">4</td>
+              <td class="num">$1.06</td>
+              <td>Galvanic isolation for Rig KEY (J2 Tip) &amp; PTT (J2 Ring) across PCB moat</td>
             </tr>
             <tr>
               <td><code>J1–J3</code></td>
-              <td>3.5&nbsp;mm Stereo TRS Female Panel Jacks</td>
+              <td>PCB-Mount 3.5&nbsp;mm Stereo TRS Jacks (PJ-307 / SJ1-3523N)</td>
               <td class="num">3</td>
               <td class="num">$3.45</td>
               <td>Paddle In (J1), Isolated Rig Out (J2), Rig Audio (J3)</td>
             </tr>
             <tr>
               <td><code>SW1–SW2</code></td>
-              <td>SPDT &amp; SPST 6&nbsp;mm Miniature Toggles</td>
+              <td>6&times;6&nbsp;mm THT Momentary Pushbutton + SPST Mute Switch</td>
               <td class="num">2</td>
-              <td class="num">$2.70</td>
-              <td>Straight/Iambic Mode (SW1) &amp; Sidetone Mute (SW2)</td>
+              <td class="num">$1.60</td>
+              <td>3-Mode Cycle (Straight / Iambic A / B) &amp; Sidetone Mute</td>
             </tr>
             <tr>
-              <td><code>LS1, LED1</code></td>
-              <td>5V Passive Piezo (12&nbsp;mm) + 3&nbsp;mm Status LED</td>
-              <td class="num">2</td>
-              <td class="num">$1.30</td>
-              <td>Local PWM sidetone sounder &amp; front-panel TX indicator</td>
+              <td><code>LS1, R5, LED1</code></td>
+              <td>12&nbsp;mm Passive Piezo + Bourns 3362P 1&nbsp;k&Omega; + 3&nbsp;mm LED</td>
+              <td class="num">3</td>
+              <td class="num">$1.85</td>
+              <td>Local PWM sidetone (Morse S/A/B feedback) &amp; TX/Mode status LED</td>
             </tr>
             <tr>
               <td><code>D1–D2</code></td>
-              <td>1N5819 Schottky Diodes (40V 1A DO-41)</td>
+              <td>1N5819 Schottky Diodes (40V 1A DO-41 Axial)</td>
               <td class="num">2</td>
               <td class="num">$0.36</td>
               <td>5V backfeed guard (D1) &amp; Rig KEY polarity/flyback clamp (D2)</td>
             </tr>
             <tr>
-              <td><code>R1–R7, C1–C4</code></td>
-              <td>Metal Film Resistors, 1&nbsp;k&Omega; Trim Pot &amp; Caps</td>
+              <td><code>R1–R4, R6–R8, C1–C4</code></td>
+              <td>1/4W Axial Resistors &amp; Ceramic/Film/Electrolytic Caps</td>
               <td class="num">11</td>
-              <td class="num">$1.89</td>
-              <td>Opto LED limits, 10&nbsp;k&Omega;/100&nbsp;nF RF filters, 10:1 CM108 audio pad</td>
+              <td class="num">$1.34</td>
+              <td>Opto LED limits, 1&nbsp;k&Omega; LED resistor, RF filters, 10:1 CM108 audio pad</td>
             </tr>
             <tr>
               <td><code>FB1–FB4</code></td>
-              <td>Fair-Rite Mix&nbsp;43 Axial Ferrite Beads</td>
+              <td>Fair-Rite Mix&nbsp;43 Axial Ferrite Beads (2743001112)</td>
               <td class="num">4</td>
               <td class="num">$2.20</td>
               <td>HF RF suppression on J1 (Paddle In) and J2 (Rig Out)</td>
             </tr>
             <tr>
-              <td><code>PCB1, CBL1</code></td>
-              <td>70&times;50&nbsp;mm Carrier Board + USB-C / TRS Cable Kit</td>
-              <td class="num">2</td>
-              <td class="num">$9.87</td>
-              <td>Internal assembly carrier and host/rig patch cables</td>
+              <td><code>PCB1, HW1, CBL1</code></td>
+              <td>85&times;55&nbsp;mm 2L FR-4 PCB + 4&times; M3 Standoffs + Cable Kit</td>
+              <td class="num">6</td>
+              <td class="num">$11.32</td>
+              <td>100% THT carrier board, corner standoffs, and host/rig patch cables</td>
             </tr>
             <tr class="subtotal-row">
-              <td colspan="3">Estimated Rev 1.0 Prototype Subtotal (USD, excl. shipping &amp; enclosure)</td>
-              <td class="num">$44.46</td>
-              <td>Full vendor &amp; part numbers in <code>BOM.csv</code></td>
+              <td colspan="3">Estimated Rev 1.0 THT + Header Subtotal (USD, excl. shipping &amp; enclosure)</td>
+              <td class="num">$46.97</td>
+              <td>Full KiCad footprints &amp; part numbers in <code>BOM.csv</code></td>
             </tr>
           </tbody>
         </table>

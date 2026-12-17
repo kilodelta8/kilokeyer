@@ -1,18 +1,19 @@
 /**
  * @file    config.h
  * @author  John Durham (KD8UFZ)
- * @brief   Rev 1.0 hardware pinout, timing constants, and USB identifiers for KiloKeyer.
- * @details Single source of truth for the ESP32-S3-DevKitC-1 Rev 1.0 composite USB-C CW
- *          keyer and audio hub. Every GPIO assignment here intentionally steers clear of
- *          ESP32-S3 boot-strapping pins (GPIO0, GPIO3, GPIO45, GPIO46) so plugged-in
- *          paddles, closed toggle switches, or optocoupler loads can never trap the MCU
- *          in ROM download mode or brown out flash voltage selection at power-on.
+ * @brief   Rev 1.0 THT carrier PCB pinout, 3-mode enum, timing constants, and USB IDs.
+ * @details Single source of truth for the ESP32-S3-DevKitC-1 Rev 1.0 100% Through-Hole
+ *          (THT) + header-mounted carrier PCB (85.0 mm x 55.0 mm). Every GPIO assignment
+ *          intentionally avoids ESP32-S3 boot-strapping pins (GPIO0, GPIO3, GPIO45, GPIO46)
+ *          so plugged-in paddles, pressed buttons, or optocoupler loads can never trap the
+ *          MCU in ROM download mode at power-on.
  *
- *          Hardware signal topology on the bench:
- *          - Upstream USB-C -> FE1.1s 4-port hub (U3) -> Port 1: ESP32-S3 OTG (GPIO19/20)
- *                                                     -> Port 2: CM108 16-bit/48kHz Audio
+ *          Hardware signal topology on the Rev 1.0 carrier PCB:
+ *          - Upstream USB-C -> FE1.1s 4-port hub (U3) -> H5 (Port 1): U1 ESP32-S3 OTG (GPIO19/20)
+ *                                                     -> H6/H3 (Port 2): U2 CM108 16-bit/48kHz Audio
  *          - J1 (Paddle In) -> Mix 43 beads (FB1/FB2) + 10k pull-ups (R3/R4) + 100nF (C1/C2)
- *          - J2 (Rig Out)   -> Dual PC817 optocouplers (OK1 KEY, OK2 PTT) + Mix 43 (FB3/FB4)
+ *          - J2 (Rig Out)   -> Socketed PC817 optocouplers (OK1 KEY, OK2 PTT) across isolation moat
+ *          - SW1 (GPIO4)    -> 6x6 mm THT momentary pushbutton cycling Straight / Iambic A / Iambic B
  *
  * @note    Do not change PIN_RIG_KEY, PIN_RIG_PTT, or KILOCW_USB_ID_STRING without
  *          updating both the Rev 1.0 schematic (hardware/README.md) and the host-side
@@ -27,91 +28,111 @@
 
 // ============================================================================
 /**
- * @defgroup hardware_pins Rev 1.0 ESP32-S3 GPIO Pinout
- * @brief    Non-strapping GPIO assignments for panel toggles, RF-filtered paddles,
- *           optocoupler outputs, piezo sidetone, and front-panel status LED.
+ * @defgroup keyer_modes Standalone Keyer Operating Modes
+ * @brief    Three-state keyer mode selector cycled by SW1 (GPIO4) and stored in NVS.
  * @{
  */
 // ============================================================================
 
 /**
- * @brief   Front-panel SPDT Mode Toggle switch (SW1) input pin.
- * @details Configured as INPUT_PULLUP. Flipping SW1 to GND (LOW) puts the standalone
- *          engine into Straight Key mode; leaving it open (HIGH) selects Iambic Mode A/B
- *          so you can switch between a brass pounder and dual-lever paddles in the field
- *          without touching a computer.
+ * @brief   Standalone physical paddle / keyer operating modes.
+ * @details Cycled sequentially on every short press of momentary pushbutton SW1
+ *          (GPIO4): `MODE_STRAIGHT (1 blink / 'S') -> MODE_IAMBIC_A (2 blinks / 'A')
+ *          -> MODE_IAMBIC_B (3 blinks / 'B') -> MODE_STRAIGHT`. Persisted in ESP32-S3
+ *          NVS flash so your preferred keying style survives power cycles.
  */
-constexpr int PIN_MODE_SW    = 4;
+enum KeyerMode : uint8_t {
+  MODE_STRAIGHT = 0,  ///< Straight Key / manual bug: J1 Tip or Ring keys directly (1 blink / 'S').
+  MODE_IAMBIC_A = 1,  ///< Iambic Mode A: finishes current element only on squeeze release (2 blinks / 'A').
+  MODE_IAMBIC_B = 2,  ///< Iambic Mode B: inserts one alternate element after squeeze release (3 blinks / 'B').
+};
+
+/** @brief Factory default standalone keyer mode on a freshly erased ESP32-S3 NVS. */
+constexpr KeyerMode DEFAULT_KEYER_MODE = MODE_IAMBIC_B;
+
+/** @} */  // end of keyer_modes
+
+// ============================================================================
+/**
+ * @defgroup hardware_pins Rev 1.0 ESP32-S3 GPIO Pinout
+ * @brief    Non-strapping GPIO assignments for the momentary mode button, mute switch,
+ *           RF-filtered paddles, socketed optocouplers, piezo sidetone, and status LED.
+ * @{
+ */
+// ============================================================================
 
 /**
- * @brief   Front-panel SPST Sidetone Mute switch (SW2) input pin.
- * @details Configured as INPUT_PULLUP. Grounding GPIO5 (LOW) enables the local piezo
- *          sidetone on LS1; opening the switch (HIGH) mutes LS1 immediately—handy when
- *          your transceiver's own built-in sidetone is already in your headphones.
+ * @brief   Momentary Mode Cycle tactile pushbutton (SW1, 6x6 mm THT) input pin.
+ * @details Configured as INPUT_PULLUP (active-LOW to GND_USB). Each debounced short
+ *          press cycles Straight -> Iambic Mode A -> Iambic Mode B, saves to NVS,
+ *          blinks LED1 (1x/2x/3x), and sounds Morse 'S'/'A'/'B' on LS1 if unmuted.
+ */
+constexpr int PIN_MODE_BTN   = 4;
+
+/**
+ * @brief   SPST Sidetone Mute toggle/slide switch (SW2, THT) input pin.
+ * @details Configured as INPUT_PULLUP. Grounding GPIO5 (LOW) enables local piezo
+ *          sidetone on LS1; opening the switch (HIGH) mutes LS1 immediately—useful
+ *          when your transceiver's built-in sidetone is already in your headphones.
  */
 constexpr int PIN_MUTE_SW    = 5;
 
 /**
  * @brief   3.5 mm TRS Paddle Tip input (Dit / Straight Key) on J1.
- * @details Wired through Fair-Rite Mix 43 ferrite bead FB1, stiffened by an external
- *          10 kOhm pull-up (R3) to 3.3V and shunted by a 100 nF RF bypass cap (C1) right
- *          at the jack. The external 10 kOhm pull-up is much stiffer than the ESP32-S3's
- *          ~45 kOhm internal pull-up, preventing nearby QRP antenna RF from falsely
- *          triggering dits. Active-LOW when the paddle closes to USB ground.
+ * @details Wired through Fair-Rite Mix 43 axial ferrite bead FB1 (2743001112),
+ *          stiffened by an external 10 kOhm axial pull-up (R3) to 3.3V and shunted
+ *          by a 100 nF ceramic disc RF bypass cap (C1) right at J1. Active-LOW.
  */
 constexpr int PIN_KEY_DIT    = 6;
 
 /**
  * @brief   3.5 mm TRS Paddle Ring input (Dah) on J1.
  * @details Mirrors PIN_KEY_DIT's RF-hardened front end: J1 Ring -> FB2 (Mix 43) ->
- *          10 kOhm external pull-up (R4) + 100 nF bypass cap (C2) to GND_USB. Active-LOW.
+ *          10 kOhm external pull-up (R4) + 100 nF ceramic disc cap (C2) to GND_USB.
  */
 constexpr int PIN_KEY_DAH    = 7;
 
 /**
- * @brief   Isolated Rig KEY output driving optocoupler OK1 (PC817/EL817).
- * @details Pulling GPIO10 HIGH pushes ~10 mA through R1 (220 Ohm) into OK1's IR LED
- *          (Vf ~1.2V -> (3.3V - 1.2V) / 220 Ohm ~= 9.5 mA), saturating the isolated
- *          phototransistor to short J2 Tip to J2 Sleeve (GND_RIG) without sharing USB
- *          ground with the transceiver.
+ * @brief   Isolated Rig KEY output driving socketed optocoupler OK1 (PC817/EL817).
+ * @details Pulling GPIO10 HIGH pushes ~9.5 mA through R1 (220 Ohm) into OK1's IR LED,
+ *          saturating the isolated phototransistor across the copper-free moat to short
+ *          J2 Tip to J2 Sleeve (GND_RIG) without sharing USB ground with the rig.
  */
 constexpr int PIN_RIG_KEY    = 10;
 
 /**
- * @brief   Isolated Rig PTT output driving optocoupler OK2 (PC817/EL817).
+ * @brief   Isolated Rig PTT output driving socketed optocoupler OK2 (PC817/EL817).
  * @details Pulling GPIO11 HIGH drives ~9.5 mA through R2 (220 Ohm) into OK2's LED,
- *          closing J2 Ring to J2 Sleeve (GND_RIG). Asserted ahead of/in sync with KEY
- *          and held through the configurable PTT hang tail so T/R relays don't chatter
- *          between Morse elements.
+ *          closing J2 Ring to J2 Sleeve (GND_RIG). Asserted with KEY and held through
+ *          the configurable PTT hang tail so T/R relays don't chatter between elements.
  */
 constexpr int PIN_RIG_PTT    = 11;
 
 /**
- * @brief   LEDC PWM sidetone output driving passive piezo transducer LS1.
- * @details Routed through 1 kOhm trim pot R5 so you can dial in a comfortable bench
- *          volume on the 5V passive piezo without clipping GPIO14's 3.3V output stage.
+ * @brief   LEDC PWM sidetone output driving 12 mm passive piezo transducer LS1.
+ * @details Routed through Bourns 3362P 1 kOhm trim pot R5 so you can dial in bench
+ *          volume cleanly without overloading GPIO14's 3.3V output driver.
  */
 constexpr int PIN_SIDETONE   = 14;
 
 /**
- * @brief   Front-panel TX/Status indicator LED (LED1) output pin.
- * @details Active-HIGH through a 330 Ohm series resistor (~6 mA). Mirrors real-time
- *          key-down state on OK1 so you can verify keying visually during bench bring-up
- *          even with no transceiver connected.
+ * @brief   Status / Mode / TX indicator LED (LED1, 3 mm/5 mm THT) output pin.
+ * @details Active-HIGH through R8 (1 kOhm 1/4W axial resistor, ~1.5 mA crisp glow).
+ *          Mirrors live key-down state on OK1 and blinks 1x/2x/3x on SW1 mode change.
  */
 constexpr int PIN_STATUS_LED = 15;
 
-// NOTE: GPIO19 (USB_D-) and GPIO20 (USB_D+) are hard-wired to Port 1 of the internal
-// FE1.1s USB 2.0 hub (U3) for native ESP32-S3 TinyUSB OTG communication. Never assign
-// any peripheral or GPIO function to GPIO19 or GPIO20.
+// NOTE: GPIO19 (USB_D-) and GPIO20 (USB_D+) route directly through U1's 1x22 female
+// headers (H1/H2) across short, parallel traces to Hub Port 1 (H5 -> U3 FE1.1s).
+// Never assign any peripheral or GPIO function to GPIO19 or GPIO20.
 
 /** @} */  // end of hardware_pins
 
 // ============================================================================
 /**
  * @defgroup timing_constants Keyer Timing, Debounce & Safety Limits
- * @brief    Microsecond/millisecond timing windows, PARIS WPM bounds, LEDC PWM
- *           sidetone parameters, and the 10-second stuck-key hardware safety guard.
+ * @brief    Microsecond/millisecond timing windows, PARIS WPM bounds, feedback
+ *           blink/tone timings, LEDC parameters, and the 10-second safety guard.
  * @{
  */
 // ============================================================================
@@ -119,27 +140,38 @@ constexpr int PIN_STATUS_LED = 15;
 /**
  * @brief   Software debounce window for mechanical paddle contacts, in microseconds.
  * @details Combined with the external 10 kOhm / 100 nF RC filter on J1 (tau = 1 ms),
- *          a 5 ms (5000 us) software stability window cleanly rejects contact chatter on
- *          magnetic or leaf-spring paddles while staying well below a single dit at
- *          60 WPM (20 ms dit), so keying never feels sluggish.
+ *          a 5 ms (5000 us) stability window cleanly rejects contact chatter while
+ *          staying far below a single dit at 60 WPM (20 ms dit).
  */
 constexpr uint32_t DEBOUNCE_US           = 5000UL;
 
 /**
- * @brief   Software debounce window for front-panel toggle switches (SW1/SW2), in ms.
- * @details Mechanical miniature toggles bounce longer than precision paddles; 20 ms
- *          guarantees a single clean state flip without transient mode glitches.
+ * @brief   Software debounce window for momentary Mode Button SW1 (GPIO4), in ms.
+ * @details 40 ms sits squarely in the 30-50 ms sweet spot for 6x6 mm tactile dome
+ *          switches, eliminating double-cycles on a single thumb press.
+ */
+constexpr uint32_t MODE_BTN_DEBOUNCE_MS  = 40UL;
+
+/**
+ * @brief   Software debounce window for SPST Mute Switch SW2 (GPIO5), in ms.
+ * @details 20 ms suppresses mechanical toggle/slide contact bounce cleanly.
  */
 constexpr uint32_t SWITCH_DEBOUNCE_MS    = 20UL;
 
+/** @brief LED1 on/off half-period in milliseconds for 1x/2x/3x mode blink feedback. */
+constexpr uint32_t MODE_LED_BLINK_MS     = 140UL;
+
+/** @brief Dit duration in milliseconds (~18.5 WPM) for audible 'S'/'A'/'B' mode chime. */
+constexpr uint32_t MODE_TONE_DIT_MS      = 65UL;
+
 /** @brief Default standalone keyer speed in WPM (PARIS standard: dit = 1200 ms / WPM). */
 constexpr uint8_t  DEFAULT_WPM           = 18;
-/** @brief Minimum allowed keyer speed in WPM (prevents absurdly long element timers). */
+/** @brief Minimum allowed keyer speed in WPM. */
 constexpr uint8_t  MIN_WPM               = 5;
 /** @brief Maximum allowed keyer speed in WPM (20 ms dit ceiling). */
 constexpr uint8_t  MAX_WPM               = 60;
 
-/** @brief Default local piezo sidetone frequency in Hz (pleasant mid-band CW pitch). */
+/** @brief Default local piezo sidetone frequency in Hz (comfortable CW center pitch). */
 constexpr uint16_t DEFAULT_SIDETONE_HZ   = 650;
 /** @brief Minimum configurable sidetone pitch in Hz. */
 constexpr uint16_t MIN_SIDETONE_HZ       = 300;
@@ -153,20 +185,16 @@ constexpr uint8_t  SIDETONE_LEDC_RES_BIT = 8;
 /** @brief 50% square-wave duty cycle (128/256) for maximum passive piezo efficiency. */
 constexpr uint32_t SIDETONE_LEDC_DUTY    = 128;
 
-/**
- * @brief   Default PTT hang tail in milliseconds after KEY releases.
- * @details Holds OK2 closed for 250 ms after the last element ends so rigs without
- *          full QSK break-in don't drop out of TX between characters.
- */
+/** @brief Default PTT hang tail in milliseconds after KEY releases (prevents relay chatter). */
 constexpr uint16_t DEFAULT_PTT_HANG_MS   = 250;
 /** @brief Maximum configurable PTT hang tail in milliseconds (2.0 seconds). */
 constexpr uint16_t MAX_PTT_HANG_MS       = 2000;
 
 /**
  * @brief   Hard stuck-key safety watchdog threshold in milliseconds (10 seconds).
- * @warning If OK1 remains continuously keyed for 10,000 ms—whether due to a crashed host
- *          PC, a severed USB cable mid-TX, or a shorted paddle cable—the firmware forces
- *          OK1 and OK2 open to protect QRP transmitter PA finals from overheating.
+ * @warning If OK1 remains continuously keyed for 10,000 ms—due to a crashed host PC,
+ *          unplugged USB cable mid-TX, or shorted paddle cable—the firmware forces OK1
+ *          and OK2 open to protect QRP transmitter PA finals from overheating.
  */
 constexpr uint32_t STUCK_KEY_WATCHDOG_MS = 10000UL;
 
@@ -180,11 +208,7 @@ constexpr uint32_t STUCK_KEY_WATCHDOG_MS = 10000UL;
  */
 // ============================================================================
 
-/**
- * @brief   Canonical handshake response expected by the kilodelta8/KiloCW serial driver.
- * @details Returned verbatim (plus newline) on `ID?` or legacy `\x01ID?` queries so
- *          KiloCW can auto-discover the keyer among multiple USB serial ports.
- */
+/** @brief Canonical handshake response expected by the kilodelta8/KiloCW serial driver. */
 constexpr const char* KILOCW_USB_ID_STRING     = "KILOCW_KEYER_V1:HB1B";
 
 /** @brief USB product descriptor string shown in macOS/Linux/Windows device lists. */
@@ -195,9 +219,8 @@ constexpr const char* USB_MANUFACTURER_NAME    = "John Durham (KD8UFZ)";
 
 /**
  * @brief   USB bMaxPower descriptor value in milliamps.
- * @details Declaring 90 mA (<100 mA low-power threshold) keeps iOS, iPadOS, and Android
- *          hosts from rejecting the composite device with an "accessory requires too much
- *          power" popup during portable/field operation.
+ * @details Declaring 90 mA (<100 mA threshold) prevents iOS/iPadOS/Android accessory
+ *          power warnings during portable QRP/POTA/SOTA operation.
  */
 constexpr uint16_t    USB_MAX_POWER_MA         = 90;
 
@@ -210,7 +233,7 @@ constexpr uint8_t     CMD_BIN_ABORT_CAN        = 0x18;
 /** @brief Binary host-to-keyer emergency abort opcode (ASCII ESC). */
 constexpr uint8_t     CMD_BIN_ABORT_ESC        = 0x1B;
 
-/** @brief ESP32-S3 NVS flash namespace storing persistent WPM, HID, and PTT settings. */
+/** @brief ESP32-S3 NVS flash namespace storing persistent mode, WPM, HID, and PTT settings. */
 constexpr const char* NVS_NAMESPACE            = "kilokeyer_r1";
 
 /** @} */  // end of usb_protocol

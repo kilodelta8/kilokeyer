@@ -1,23 +1,27 @@
-RefDes,PartNumber,Description,Value_Spec,Qty,Vendor,Unit_USD,Ext_USD,Notes
-U1,ESP32-S3-DevKitC-1,Main Multi-Mode Keyer MCU,ESP32-S3 N8R8 or N16R8 Dual USB-C,1,Mouser / DigiKey,11.50,11.50,Wired to Hub Port 1 via native USB OTG (GPIO19 D- / GPIO20 D+)
-U2,CM108 Audio PCB,Drive-Free USB Audio Codec,CM108 16-bit/48kHz UAC RX/TX,1,Amazon / AliExpress,4.50,4.50,Wired to Hub Port 2; receives rig speaker audio via 10:1 pad
-U3,FE1.1s USB-C Hub,Decased 4-Port USB 2.0 Type-C Hub,FE1.1s Controller 480Mbps,1,Amazon / AliExpress,5.99,5.99,Single upstream USB-C cable to host; merges U1 and U2
-OK1-OK2,PC817 / EL817,Phototransistor Optocoupler,DIP-4 5kV Galvanic Isolation,2,DigiKey / Mouser,0.35,0.70,OK1 isolates Rig KEY (J2 Tip); OK2 isolates Rig PTT (J2 Ring)
-J1-J3,SJ1-3523N / Panel TRS,3.5 mm Stereo TRS Female Jack,6mm/8mm Panel Mount TRS,3,DigiKey / CUI,1.15,3.45,J1=Paddle In; J2=Isolated Rig Out; J3=Rig Audio In/Out
-SW1,MTS-102,SPDT Miniature Toggle Switch,6mm Panel Mount ON-ON,1,DigiKey / Mouser,1.45,1.45,GPIO4 (PIN_MODE_SW): LOW=Straight Key; HIGH=Iambic Mode A/B
-SW2,MTS-101,SPST Miniature Toggle Switch,6mm Panel Mount ON-OFF,1,DigiKey / Mouser,1.25,1.25,GPIO5 (PIN_MUTE_SW): LOW=Sidetone Active; HIGH=Muted
-LS1,PKM13EPYH4000,5V Passive Piezo Transducer,12mm Passive Piezo Buzzer,1,DigiKey / Mouser,0.95,0.95,Driven by GPIO14 LEDC PWM via R5 1k trim pot
-LED1,WP710A10ID,Front-Panel TX/Status LED,3mm Red/Amber LED w/ 330 Ohm,1,DigiKey / Kingbright,0.35,0.35,Driven by GPIO15 (PIN_STATUS_LED); mirrors TX & mode state
-D1-D2,1N5819,Schottky Barrier Diode,40V 1A DO-41,2,DigiKey / Mouser,0.18,0.36,D1=5V backfeed guard; D2=Rig KEY polarity/flyback clamp
-R1-R2,MFR-25FBF52-220R,Optocoupler LED Current Limit,220 Ohm 1/4W 1% Metal Film,2,DigiKey / Yageo,0.10,0.20,R1=GPIO10->OK1 Anode; R2=GPIO11->OK2 Anode
-R3-R4,MFR-25FBF52-10K,Paddle External Pull-Up Resistors,10 kOhm 1/4W 1% Metal Film,2,DigiKey / Yageo,0.10,0.20,R3=GPIO6 Dit pull-up; R4=GPIO7 Dah pull-up (stiffens RF immunity)
-R5,3362P-1-102LF,Sidetone Volume Trim Pot,1 kOhm Linear Trimmer,1,DigiKey / Bourns,0.65,0.65,Series/divider trim between GPIO14 and LS1 piezo
-R6,MFR-25FBF52-10K,10:1 Audio Attenuator Series,10 kOhm 1/4W 1% Metal Film,1,DigiKey / Yageo,0.10,0.10,Drops transceiver speaker audio to CM108 MIC level
-R7,MFR-25FBF52-1K,10:1 Audio Attenuator Shunt,1 kOhm 1/4W 1% Metal Film,1,DigiKey / Yageo,0.10,0.10,Shunt leg of 10:1 pad (-20.8 dB) feeding C4 -> U2 MIC
-C1-C2,K104K15X7RF5TL2,Paddle RF Bypass Capacitors,100 nF (0.1 uF) 50V MLCC,2,DigiKey / Vishay,0.12,0.24,Shunts HF RF to GND on Dit/Dah lines right at J1
-C3,ECA-1CM100,Power Rail Decoupling Capacitor,10 uF 16V Electrolytic,1,DigiKey / Panasonic,0.15,0.15,Local bulk decoupling on internal 5V hub distribution rail
-C4,ECQ-V1H105JL,Audio DC-Blocking Capacitor,1.0 uF 50V Non-Polarized Film,1,DigiKey / Panasonic,0.25,0.25,Blocks CM108 electret bias voltage from rig speaker output
-FB1-FB4,2643000101,Fair-Rite Mix 43 Axial Ferrite Bead,Mix 43 HF RF Choke,4,DigiKey / Fair-Rite,0.55,2.20,Series HF suppression on J1 (Paddle In) and J2 (Rig Out)
-PCB1,Rev 1.0 Proto/Carrier,Carrier Board / Perfboard,70x50 mm Double-Sided FR-4,1,JLCPCB / Amazon,3.95,3.95,Mounts U1-U3 OK1-OK2 passives and panel-wire headers
-CBL1,USB-C + TRS Kit,Interconnect Cable Set,USB-C Data + 3.5mm TRS Cables,1,Amazon,5.92,5.92,Single upstream USB-C to host plus rig KEY/Audio patch cables
-SUBTOTAL,,,,,,,44.46,Estimated Rev 1.0 prototype build subtotal (USD excl. shipping/enclosure)
+RefDes,PartNumber,Description,Value_Spec,Qty,KiCad_Footprint,Vendor,Unit_USD,Ext_USD,Notes
+U1,ESP32-S3-DevKitC-1,Main Multi-Mode Keyer MCU,ESP32-S3 N8R8 or N16R8 Dual USB-C,1,Module_ESP32-S3-DevKitC-1_25.4mm,Mouser / DigiKey,11.50,11.50,Socketed into H1-H2; GPIO19/20 route directly through headers to Hub Port 1
+H1-H2,PH2.54-1x22F,22-Pin Female Header Socket,1x22-pin 2.54mm Pitch Female,2,PinSocket_1x22_P2.54mm_Vertical,DigiKey / LCSC,0.45,0.90,25.4mm (1.00 in) row spacing for U1 (verify clone width with calipers)
+U2,CM108 Audio PCB,Drive-Free USB Audio Codec,CM108 16-bit/48kHz UAC RX/TX,1,Module_CM108_Breakout,Amazon / AliExpress,4.50,4.50,Mounted via H3-H4 header pairs to Hub Port 2 and J3 audio pad
+H3-H4,PH2.54-1x04MF,4-Pin M/F Header Pair (CM108),1x4-pin 2.54mm M/F Pair,2,PinSocket_1x04_P2.54mm_Vertical,DigiKey / LCSC,0.30,0.60,H3=5V/GND/D-/D+; H4=MIC_IN/SPK_L/SPK_R/AGND
+U3,FE1.1s USB-C Hub,Decased 4-Port USB 2.0 Type-C Hub,FE1.1s Controller 480Mbps,1,Module_FE1.1s_Hub_Decased,Amazon / AliExpress,5.99,5.99,Single upstream USB-C cable to host; merges U1 and U2
+H5-H6,PH2.54-1x04M,4-Pin Male Header (Hub Ports),1x4-pin 2.54mm Male,2,PinHeader_1x04_P2.54mm_Vertical,DigiKey / LCSC,0.15,0.30,H5=Hub Port 1 to U1; H6=Hub Port 2 to U2 (keep D+/D- short & parallel)
+OK1-OK2,PC817 / EL817,Phototransistor Optocoupler,DIP-4 5kV Galvanic Isolation,2,DIP-4_W7.62mm,DigiKey / Mouser,0.35,0.70,OK1 isolates Rig KEY (J2 Tip); OK2 isolates Rig PTT (J2 Ring) across moat
+SKT1-SKT2,DIP-4-SKT,4-Pin DIP IC Socket,2.54mm Pitch 7.62mm Row,2,DIP-4_W7.62mm,DigiKey / LCSC,0.18,0.36,Optional sockets for OK1-OK2 for field serviceability
+D1-D2,1N5819,Schottky Barrier Diode,40V 1A DO-41 Axial,2,D_DO-41_SOD81_P10.16mm_Horizontal,DigiKey / Mouser,0.18,0.36,D1=5V backfeed guard; D2=Rig KEY polarity/flyback clamp
+J1-J3,PJ-307 / SJ1-3523N,PCB-Mount 3.5mm Stereo TRS Jack,THT 3.5mm TRS Female,3,Jack_3.5mm_PJ307_Horizontal,DigiKey / CUI,1.15,3.45,J1=Paddle In; J2=Isolated Rig Out; J3=Rig Audio In/Out
+SW1,B3F-1000 / 6x6mm,THT Momentary Tactile Pushbutton,6x6mm SPST-NO Momentary,1,SW_PUSH_6mm,DigiKey / Omron,0.35,0.35,GPIO4 (PIN_MODE_BTN): short press cycles Straight -> Iambic A -> Iambic B
+SW2,MTS-101 / OS102011,THT Miniature SPST Toggle/Slide,SPST THT Panel/PCB Switch,1,SW_Slide_1P2T_CK_OS102011MS2QN1,DigiKey / C&K,1.25,1.25,GPIO5 (PIN_MUTE_SW): LOW=Sidetone Active; HIGH=Muted
+LS1,PKM13EPYH4000,5V Passive Piezo Transducer,12mm Passive Piezo 7.62mm Pitch,1,Buzzer_12x9.5RM7.6,DigiKey / Mouser,0.95,0.95,Driven by GPIO14 LEDC PWM via R5 1k trimmer
+R5,3362P-1-102LF,Sidetone Volume Trim Pot,1 kOhm Linear Bourns Trimmer,1,Potentiometer_Bourns_3362P_Vertical,DigiKey / Bourns,0.65,0.65,Adjusts local piezo sidetone volume between GPIO14 and LS1
+LED1,WP710A10ID,Status / Mode / TX Indicator LED,3mm or 5mm THT Red/Amber LED,1,LED_D3.0mm,DigiKey / Kingbright,0.25,0.25,GPIO15 via R8 (1 kOhm); mirrors TX and blinks 1x/2x/3x on mode switch
+R1-R2,MFR-25FBF52-220R,Optocoupler LED Current Limit,220 Ohm 1/4W 1% Axial,2,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,DigiKey / Yageo,0.10,0.20,R1=GPIO10->OK1 Anode; R2=GPIO11->OK2 Anode (~9.5 mA LED drive)
+R3-R4-R6,MFR-25FBF52-10K,Pull-Up & Audio Pad Series,10 kOhm 1/4W 1% Axial,3,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,DigiKey / Yageo,0.10,0.30,R3=GPIO6 Dit pull-up; R4=GPIO7 Dah pull-up; R6=10:1 audio pad series
+R7-R8,MFR-25FBF52-1K,Audio Pad Shunt & LED Limit,1 kOhm 1/4W 1% Axial,2,R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,DigiKey / Yageo,0.10,0.20,R7=10:1 audio pad shunt (-20.8 dB); R8=GPIO15->LED1 current limit
+C1-C2,K104K15X7RF5TL2,Paddle RF Bypass Capacitors,100 nF 50V Ceramic Disc,2,C_Disc_D5.0mm_W2.5mm_P5.00mm,DigiKey / Vishay,0.12,0.24,Shunts HF RF to GND_USB on Dit/Dah lines directly at J1
+C3,ECA-1EM100,Power Rail Decoupling Cap,10 uF 25V Radial Electrolytic,1,CP_Radial_D5.0mm_P2.00mm,DigiKey / Panasonic,0.15,0.15,Local bulk decoupling on internal 5V hub distribution rail
+C4,ECQ-V1H105JL,Audio DC-Blocking Capacitor,1.0 uF 50V Non-Polarized Film,1,C_Rect_L7.2mm_W3.5mm_P5.00mm_FKS2_FKP2_MKS2_MKP2,DigiKey / Panasonic,0.25,0.25,Blocks CM108 electret bias voltage from rig speaker output
+FB1-FB4,2743001112,Fair-Rite Mix 43 Axial Ferrite Bead,Mix 43 HF RF Choke Axial,4,L_Axial_L9.5mm_D4.0mm_P12.70mm_Horizontal_Fastron_SMCC,DigiKey / Fair-Rite,0.55,2.20,Series HF suppression on J1 (Paddle In) and J2 (Rig Out)
+HW1,M3-6MM-KIT,M3 Standoffs & Screws,M3 Nylon/Brass 6mm Standoff Set,4,MountingHole_3.2mm_M3,Amazon / DigiKey,0.35,1.40,4x Ø3.2mm corner mounting holes on 85x55mm carrier PCB
+PCB1,KiloKeyer-Rev1-PCB,Rev 1.0 THT Carrier PCB,85.0x55.0mm 2-Layer FR-4 1.6mm,1,PCB_85.0x55.0mm_2L_FR4,JLCPCB / OSH Park,4.00,4.00,100% THT + header-mounted carrier with galvanic isolation moat
+CBL1,TRS-USBC-KIT,3.5mm TRS Patch & USB-C Cable,3.5mm TRS + USB-C Data Cable,1,Cable_TRS_3.5mm_External,Amazon,5.92,5.92,Upstream USB-C cable plus rig KEY/Audio 3.5mm TRS patch cables
+SUBTOTAL,,,,,,,,46.97,Estimated Rev 1.0 THT + Header Carrier PCB build subtotal (USD excl. shipping/enclosure)
